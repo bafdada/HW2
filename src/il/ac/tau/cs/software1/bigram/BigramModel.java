@@ -170,8 +170,40 @@ public class BigramModel {
     /*
      * @pre: fileName is a legal file path
      */
-    public void loadModel(String fileName) throws IOException { // Question 4
-        // TODO: implement
+    public void loadModel(String fileName) throws IOException
+    {      // Question 4
+        BufferedReader vocReader = new BufferedReader(new FileReader(fileName + VOC_FILE_SUFFIX));
+        String firstLine = vocReader.readLine();
+        int size = Integer.parseInt(firstLine.substring(0, firstLine.indexOf(' ')));
+        String[] vocabulary = new String[size];
+        for (int i = 0; i < size; i++)
+        {
+            String line = vocReader.readLine();
+            int comma = line.indexOf(',');
+            int index = Integer.parseInt(line.substring(0, comma));
+            vocabulary[index] = line.substring(comma + 1);
+        }
+        vocReader.close();
+
+        int[][] counts = new int[size][size];
+        BufferedReader countsReader = new BufferedReader(new FileReader(fileName + COUNTS_FILE_SUFFIX));
+        String line;
+        while ((line = countsReader.readLine()) != null)
+        {
+            if (line.isEmpty())
+            {
+                continue;
+            }
+            int comma = line.indexOf(',');
+            int colon = line.indexOf(':');
+            int i = Integer.parseInt(line.substring(0, comma));
+            int j = Integer.parseInt(line.substring(comma + 1, colon));
+            counts[i][j] = Integer.parseInt(line.substring(colon + 1));
+        }
+        countsReader.close();
+
+        mVocabulary = vocabulary;
+        mBigramCounts = counts;
     }
 
     /*
@@ -180,9 +212,28 @@ public class BigramModel {
      * @pre: each two words in the sentence are separated with a single space
      * @post: if sentence is probable, according to the model, $ret = true, else, $ret = false
      */
-    public boolean isLegalSentence(String sentence) { // Question 5
-        // TODO: implement
-        return false;
+    public boolean isLegalSentence(String sentence)
+    {      // Question 5
+        if (sentence.isEmpty())
+        {
+            return true;
+        }
+        String[] words = sentence.split(" ");
+        int prev = findIndex(mVocabulary, words[0]);
+        if (prev == ELEMENT_NOT_FOUND)
+        {
+            return false;
+        }
+        for (int i = 1; i < words.length; i++)
+        {
+            int curr = findIndex(mVocabulary, words[i]);
+            if (curr == ELEMENT_NOT_FOUND || mBigramCounts[prev][curr] == 0)
+            {
+                return false;
+            }
+            prev = curr;
+        }
+        return true;
     }
 
     ///////////////////////////////////////////////////////////////////////////
